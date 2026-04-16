@@ -24,6 +24,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Pulse animation — badge dot */
+@keyframes pulse {
+  0%, 100% { opacity: 1;   box-shadow: 0 0 6px #F97316; }
+  50%       { opacity: 0.5; box-shadow: 0 0 14px #F97316; }
+}
+
 /* Input placeholder color */
 input::placeholder {
   color: rgba(255, 255, 255, 0.25);

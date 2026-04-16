@@ -6,52 +6,73 @@ import { Suspense, useRef } from "react";
 
 function DroneModel() {
   const ref = useRef<any>(null);
-
   const { scene } = useGLTF("/output.glb");
 
-useFrame((state) => {
-  if (!ref.current) return;
+  useFrame((state) => {
+    if (!ref.current) return;
 
-  const t = state.clock.elapsedTime;
+    const t = state.clock.elapsedTime;
 
-  // 🔥 forward movement (main flying motion)
-  ref.current.position.x = Math.sin(t * 0.5) * 3;
-  ref.current.position.z = Math.cos(t * 0.5) * 3;
+    // ✅ SMALL controlled movement (visible rahega)
+    ref.current.position.x = Math.sin(t * 0.5) * 0.8;
+    ref.current.position.z = Math.cos(t * 0.5) * 0.8;
 
-  // slight up-down (air feel)
-  ref.current.position.y = Math.sin(t * 2) * 0.3;
+    // ✅ floating
+    ref.current.position.y = Math.sin(t * 2) * 0.2;
 
-  // 🔥 direction face (VERY IMPORTANT)
-  ref.current.lookAt(0, 0, 0);
+    // ✅ rotation (realistic)
+    ref.current.rotation.y += 0.01;
 
-  // 🔥 tilt (banking effect like real drone)
-  ref.current.rotation.z = Math.sin(t * 0.5) * 0.2;
-});
+    // ✅ tilt
+    ref.current.rotation.z = Math.sin(t * 0.5) * 0.1;
+  });
 
   return (
     <primitive
       ref={ref}
       object={scene}
-      scale={0.009}   // 🔥 adjust if not visible
-      position={[0, -1, 0]}
+      scale={2}   // 🔥 FIXED (8 → 2)
+      position={[0, 0, 0]}
     />
   );
 }
 
 export default function DroneScene() {
   return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
-      <Canvas camera={{ position: [0, 1.5, 6], fov: 60 }}>
-        <color attach="background" args={["black"]} />
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: -1,              // 🔥 ALWAYS behind UI
+        pointerEvents: "none",   // 🔥 UI clickable rahe
+      }}
+    >
+      <Canvas
+        camera={{ position: [0, 2, 10], fov: 60 }}
+        dpr={[1, 2]}
+      >
+        {/* 🔥 DARK BACKGROUND */}
+        <color attach="background" args={["#050505"]} />
 
-        {/* LIGHTS (VERY IMPORTANT) */}
-        <ambientLight intensity={1.5} />
-        <directionalLight position={[3, 3, 3]} />
+        {/* 🔥 SOFT LIGHTING */}
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[5, 5, 5]} intensity={1} />
 
+        {/* 🔥 DRONE */}
         <Suspense fallback={null}>
           <DroneModel />
         </Suspense>
       </Canvas>
+
+      {/* 🔥 GRADIENT OVERLAY (VERY IMPORTANT FOR UI VISIBILITY) */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "radial-gradient(circle at center, rgba(0,0,0,0.3), rgba(0,0,0,0.9))",
+        }}
+      />
     </div>
   );
 }
