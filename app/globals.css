@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --font-inter: 'Inter', sans-serif;
+  --ag-bg: #0a0d0a;
+  --ag-green: #7fa96e;
+  --ag-green-dim: rgba(127, 169, 110, 0.55);
+  --ag-text: #e8f5e2;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
 }
 
 *,
@@ -17,29 +21,25 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #000000;
-  color: #ffffff;
-  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  background: #0a0d0a;
+  color: #e8f5e2;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Pulse animation — badge dot */
-@keyframes pulse {
-  0%, 100% { opacity: 1;   box-shadow: 0 0 6px #F97316; }
-  50%       { opacity: 0.5; box-shadow: 0 0 14px #F97316; }
-}
-
-/* Input placeholder color */
+/* Placeholder color — green tint */
 input::placeholder {
-  color: rgba(255, 255, 255, 0.25);
+  color: rgba(127, 169, 110, 0.28);
 }
 
-/* Remove autofill background */
+/* Remove blue autofill background, use dark green instead */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px rgba(30, 30, 30, 0.95) inset !important;
-  -webkit-text-fill-color: #ffffff !important;
-  caret-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px rgba(12, 18, 12, 0.98) inset !important;
+  -webkit-text-fill-color: #e8f5e2 !important;
+  caret-color: #7fa96e;
 }
+
+/* Scrollbar (hidden — fullscreen, no scroll) */
+::-webkit-scrollbar { display: none; }
