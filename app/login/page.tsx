@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { setToken, getUser, setUser, signup } from '@/lib/auth';
+import { setToken, getUser, signup } from '@/lib/auth';
 
 /* ═══════════════════════════════════════════════════════════
    GLOBAL CSS — keyframes + resets
@@ -504,7 +504,8 @@ export function LoginPageInner() {
   const redirect = searchParams.get('redirect');
   const safeRedirect = redirect?.startsWith('/') ? redirect : '/landing';
 
-  const [email, setEmail] = useState('');
+  const prefillEmail = searchParams.get('email') ?? '';
+  const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
   const [hovLogin, setHovLogin] = useState(false);
   const [hovSSO, setHovSSO] = useState(false);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { signup } from '@/lib/auth';
 
@@ -637,6 +637,39 @@ export default function AntiGravityLoginPage() {
 
 
 
+
+            {/* ── Already have an account? ─────────────── */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginTop: '16px' }}>
+              <span style={{
+                fontSize: '12.5px',
+                color: 'rgba(127,169,110,0.38)',
+                fontFamily: "'Space Grotesk', system-ui, sans-serif",
+              }}>
+                Already have an account?
+              </span>
+              <button
+                id="ag-login-switch-btn"
+                type="button"
+                onClick={() => router.push('/login' + (email ? '?email=' + encodeURIComponent(email) : ''))}
+                onMouseEnter={() => setHovLogin(true)}
+                onMouseLeave={() => setHovLogin(false)}
+                style={{
+                  padding: '6px 18px',
+                  border: `1.5px solid ${hovLogin ? 'rgba(127,169,110,0.5)' : 'rgba(127,169,110,0.2)'}`,
+                  borderRadius: '8px',
+                  background: hovLogin ? 'rgba(127,169,110,0.08)' : 'transparent',
+                  color: hovLogin ? '#b5d9a8' : 'rgba(127,169,110,0.55)',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.18s ease',
+                  letterSpacing: '0.02em',
+                  fontFamily: "'Space Grotesk', system-ui, sans-serif",
+                }}
+              >
+                Log in
+              </button>
+            </div>
 
             {/* ── Footer metadata ─────────────────────── */}
             <div style={{

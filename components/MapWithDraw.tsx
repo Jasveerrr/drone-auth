@@ -4,21 +4,39 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import type { RouteData } from "@/app/map/page";
 
+export interface FlyToCoords {
+  lat: number;
+  lng: number;
+  ts: number; // timestamp to allow re-flying to same coords
+}
+
+export interface RouteCoords {
+  start: [number, number]; // [lat, lng]
+  end: [number, number];   // [lat, lng]
+  ts: number;
+}
+
 interface Props {
   onAreaChange: (data: RouteData | null) => void;
   onClear: boolean;
+  flyToCoords?: FlyToCoords | null;
+  routeCoords?: RouteCoords | null;
 }
 
-export default function MapWithDraw({ onAreaChange, onClear }: Props) {
+export default function MapWithDraw({ onAreaChange, onClear, flyToCoords, routeCoords }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
+  const mapRef       = useRef<any>(null);
   const featureGroupRef = useRef<any>(null);
 
+  // Route layer refs — cleaned before each new draw
+  const routeMarkersRef = useRef<any[]>([]);
+  const routePolylineRef = useRef<any>(null);
+
+  // ── 1. Init map (runs once) ──────────────────────────────
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const init = async () => {
-      // ── 1. Load Leaflet ──────────────────────────────
       const L = (await import("leaflet")) as any;
 
       // Fix default marker icons (broken in webpack)
@@ -32,7 +50,6 @@ export default function MapWithDraw({ onAreaChange, onClear }: Props) {
           "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
       });
 
-      // ── 2. Create map ────────────────────────────────
       const map = L.map(containerRef.current, {
         center: [20.5937, 78.9629],
         zoom: 5,
@@ -41,23 +58,20 @@ export default function MapWithDraw({ onAreaChange, onClear }: Props) {
 
       mapRef.current = map;
 
-      // Tile layer — OpenStreetMap (free)
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "&copy; OpenStreetMap contributors",
         maxZoom: 19,
       }).addTo(map);
 
-      // ── 3. Feature group for drawn shapes ────────────
+      // Feature group for drawn polygons
       const drawnItems = new L.FeatureGroup();
       featureGroupRef.current = drawnItems;
       map.addLayer(drawnItems);
 
-      // ── 4. Load leaflet-draw (side-effects only) ─────
       await import("leaflet-draw");
-      // @ts-ignore — leaflet-draw ships its own CSS
+      // @ts-ignore
       await import("leaflet-draw/dist/leaflet.draw.css");
 
-      // ── 5. Draw control ──────────────────────────────
       const drawControl = new L.Control.Draw({
         draw: {
           polygon: {
@@ -78,87 +92,51 @@ export default function MapWithDraw({ onAreaChange, onClear }: Props) {
           marker: false,
           rectangle: false,
         },
-        edit: {
-          featureGroup: drawnItems,
-        },
+        edit: { featureGroup: drawnItems },
       });
 
       map.addControl(drawControl);
 
-      // ── 6. Handle draw:created ───────────────────────
       map.on("draw:created", async (e: any) => {
-        // Only one polygon at a time
         drawnItems.clearLayers();
         const layer = e.layer;
         drawnItems.addLayer(layer);
 
-        // Extract [lat, lng] points from first ring
-        const latlngs: { lat: number; lng: number }[] =
-          layer.getLatLngs()[0];
+        const latlngs: { lat: number; lng: number }[] = layer.getLatLngs()[0];
 
-        console.log("Polygon layer:", layer);
-        console.log("Coords:", latlngs);
+        if (!latlngs || latlngs.length < 3) return;
 
-        if (!latlngs || latlngs.length < 3) {
-          console.warn("Too few points");
-          return;
-        }
-
-        // Convert to [lng, lat] for GeoJSON (turf needs [lng, lat])
         const ring: [number, number][] = latlngs.map(
           (p) => [p.lng, p.lat] as [number, number]
         );
-
-        // ⚠ CRITICAL: close the ring — first point == last point
         ring.push([ring[0][0], ring[0][1]]);
 
         try {
-          // Dynamic import turf to avoid SSR crash
           const turf = await import("@turf/turf");
           const geojsonPolygon = turf.polygon([ring]);
           const areaSqm = turf.area(geojsonPolygon);
-
-          // 1 acre = 4046.86 m²  |  shorthand: m² × 0.000247105
           const acres = areaSqm * 0.000247105;
 
-          console.log("Area sqm:", areaSqm, "| Acres:", acres);
-
-          const id = `route_${Date.now()}`;
-          const date = new Date().toISOString().split("T")[0];
-          const cost = Math.round(acres * 500);
-          const water = parseFloat((acres * 20).toFixed(1));
-          const fertilizer = parseFloat((acres * 5).toFixed(1));
-
-          // Coordinates for storage — [lat, lng]
-          const coordinates: [number, number][] = latlngs.map(
-            (p) => [p.lat, p.lng]
-          );
-
           onAreaChange({
-            id,
-            date,
+            id: `route_${Date.now()}`,
+            date: new Date().toISOString().split("T")[0],
             area: parseFloat(acres.toFixed(2)),
-            cost,
-            water,
-            fertilizer,
-            coordinates,
+            cost: Math.round(acres * 500),
+            water: parseFloat((acres * 20).toFixed(1)),
+            fertilizer: parseFloat((acres * 5).toFixed(1)),
+            coordinates: latlngs.map((p) => [p.lat, p.lng]),
           });
         } catch (err) {
           console.error("Turf area calculation failed:", err);
         }
       });
 
-      // ── 7. Handle draw:deleted ───────────────────────
-      map.on("draw:deleted", () => {
-        onAreaChange(null);
-      });
+      map.on("draw:deleted", () => onAreaChange(null));
 
-      // ── 8. Handle edit:edited (recalculate after edit) ─
       map.on("draw:edited", async (e: any) => {
         const layers = e.layers;
         layers.eachLayer(async (layer: any) => {
-          const latlngs: { lat: number; lng: number }[] =
-            layer.getLatLngs()[0];
+          const latlngs: { lat: number; lng: number }[] = layer.getLatLngs()[0];
           if (!latlngs || latlngs.length < 3) return;
 
           const ring: [number, number][] = latlngs.map(
@@ -199,12 +177,90 @@ export default function MapWithDraw({ onAreaChange, onClear }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Clear polygon from outside (Clear button in panel)
+  // ── 2. Clear polygon when panel "Clear" is pressed ───────
   useEffect(() => {
     if (onClear && featureGroupRef.current) {
       featureGroupRef.current.clearLayers();
     }
   }, [onClear]);
+
+  // ── 3. FlyTo — triggered when flyToCoords prop changes ───
+  useEffect(() => {
+    if (!flyToCoords || !mapRef.current) return;
+    mapRef.current.flyTo([flyToCoords.lat, flyToCoords.lng], 15, {
+      animate: true,
+      duration: 1.2,
+    });
+  }, [flyToCoords]);
+
+  // ── 4. Route drawing — triggered when routeCoords changes ─
+  useEffect(() => {
+    if (!routeCoords || !mapRef.current) return;
+
+    const map = mapRef.current;
+
+    // Dynamically import L so we can create markers/polyline
+    import("leaflet").then((LModule) => {
+      const L = LModule as any;
+
+      // Clean up previous route layers
+      routeMarkersRef.current.forEach((m) => map.removeLayer(m));
+      routeMarkersRef.current = [];
+      if (routePolylineRef.current) {
+        map.removeLayer(routePolylineRef.current);
+        routePolylineRef.current = null;
+      }
+
+      const { start, end } = routeCoords;
+
+      // Green start marker
+      const startIcon = L.divIcon({
+        className: "",
+        html: `<div style="
+          width:14px;height:14px;border-radius:50%;
+          background:#16A34A;border:2.5px solid #fff;
+          box-shadow:0 2px 6px rgba(0,0,0,0.35);
+        "></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      });
+
+      // Red end marker
+      const endIcon = L.divIcon({
+        className: "",
+        html: `<div style="
+          width:14px;height:14px;border-radius:50%;
+          background:#DC2626;border:2.5px solid #fff;
+          box-shadow:0 2px 6px rgba(0,0,0,0.35);
+        "></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      });
+
+      const startMarker = L.marker(start, { icon: startIcon })
+        .addTo(map)
+        .bindPopup("Start");
+      const endMarker = L.marker(end, { icon: endIcon })
+        .addTo(map)
+        .bindPopup("End");
+
+      routeMarkersRef.current = [startMarker, endMarker];
+
+      // Straight-line polyline (dashed)
+      const polyline = L.polyline([start, end], {
+        color: "#111111",
+        weight: 2.5,
+        dashArray: "8 6",
+        opacity: 0.85,
+      }).addTo(map);
+
+      routePolylineRef.current = polyline;
+
+      // Fit map to show both markers with padding
+      const bounds = L.latLngBounds([start, end]);
+      map.fitBounds(bounds, { padding: [60, 60] });
+    });
+  }, [routeCoords]);
 
   return (
     <div
