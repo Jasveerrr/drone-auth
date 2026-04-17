@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
-import { Space_Grotesk } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
+import Navbar from "@/components/Navbar";
 
-const spaceGrotesk = Space_Grotesk({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-space",
+  variable: "--font-inter",
   display: "swap",
   weight: ["300", "400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "AG.Drone — Agricultural Precision Drones",
+  title: "DroneX — Advanced Drone Technology",
   description:
-    "AG.Drone DHMR-3200: The world's most advanced agricultural precision drone. Spray nozzle arrays, HD camera, LiDAR sensing, and AI-powered field automation.",
+    "DroneX: Agricultural, surveillance, and industrial drones engineered for precision, power, and innovation. Find a dealer or get a custom quote.",
   keywords: [
+    "DroneX",
     "agricultural drone",
-    "precision agriculture",
-    "AG.Drone",
-    "DHMR-3200",
-    "drone spraying",
-    "LiDAR mapping",
+    "surveillance drone",
+    "industrial drone",
+    "drone dealer",
+    "precision drone technology",
   ],
 };
 
@@ -27,10 +28,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={spaceGrotesk.variable}>
-      <body
-        className="bg-[#0D0D0D] text-white font-[family-name:var(--font-space)]"
-      >
+    <html lang="en" className={inter.variable}>
+      <body style={{ background: "#F7F7F7", color: "#111111" }}>
+        <Navbar />
         {children}
       </body>
     </html>

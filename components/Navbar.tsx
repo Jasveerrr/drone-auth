@@ -2,91 +2,216 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
-const NAV_LINKS = [
-  { label: "Overview",   href: "/" },
-  { label: "Controller", href: "/controller" },
-  { label: "Routes",     href: "#routes" },
-  { label: "All Drones", href: "#drones" },
-  { label: "Map View",   href: "#map" },
+/* ─── Nav items ────────────────────────────────────── */
+const navItems = [
+  { name: "Controller", href: "/controller" },
+  { name: "Routes",     href: "/routes" },
+  { name: "All Drones", href: "/drones" },
+  { name: "Map",        href: "/map" },
 ];
 
+/* ─── Icon Button ─────────────────────────────────── */
+function IconBtn({ children, label }: { children: React.ReactNode; label: string }) {
+  return (
+    <button
+      aria-label={label}
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: "50%",
+        border: "none",
+        background: "transparent",
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "#555555",
+        transition: "background 0.15s, color 0.15s",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLElement).style.background = "#F0F0F0";
+        (e.currentTarget as HTMLElement).style.color = "#111111";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLElement).style.background = "transparent";
+        (e.currentTarget as HTMLElement).style.color = "#555555";
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ─── MAIN NAVBAR ─────────────────────────────────── */
 export default function Navbar() {
   const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center px-6 border-b border-[#2A2A2A] bg-[#0D0D0D]/90 backdrop-blur-md">
-      {/* ── Logo ──────────────────────────────────────── */}
-      <Link href="/" className="flex items-center gap-2.5 mr-10 flex-shrink-0">
-        <HexLogo />
-        <span className="font-bold text-[15px] text-white tracking-tight">
-          AG.Drone
-        </span>
-      </Link>
+    <>
+      {/* Keyframe for dropdown animation */}
+      <style>{`
+        @keyframes ddFadeIn {
+          from { opacity: 0; transform: translateX(-50%) translateY(5px); }
+          to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+      `}</style>
 
-      {/* ── Nav Links ─────────────────────────────────── */}
-      <div className="flex items-center gap-7 flex-1">
-        {NAV_LINKS.map((link) => (
+      <nav
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 100,
+          height: 64,
+          background: scrolled ? "rgba(255,255,255,0.96)" : "#FFFFFF",
+          backdropFilter: scrolled ? "blur(16px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(16px)" : "none",
+          borderBottom: "1px solid #E8E8E8",
+          transition: "background 0.3s, box-shadow 0.3s",
+          boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.05)" : "none",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1400,
+            margin: "0 auto",
+            height: "100%",
+            padding: "0 24px",
+            display: "flex",
+            alignItems: "center",
+            gap: 0,
+          }}
+        >
+          {/* ── LEFT: Logo ──────────────────────────────── */}
           <Link
-            key={link.label}
-            href={link.href}
-            className={`text-[13px] font-medium transition-colors duration-200 ${
-              pathname === link.href
-                ? "text-[#F97316]"
-                : "text-[#A3A3A3] hover:text-white"
-            }`}
+            href="/"
+            style={{
+              textDecoration: "none",
+              flexShrink: 0,
+              marginRight: 40,
+            }}
           >
-            {link.label}
+            <span
+              style={{
+                fontSize: 20,
+                fontWeight: 700,
+                color: "#111111",
+                letterSpacing: "-0.02em",
+                fontFamily: "'Inter', system-ui, sans-serif",
+              }}
+            >
+              DroneX
+            </span>
           </Link>
-        ))}
-      </div>
 
-      {/* ── Right badges ──────────────────────────────── */}
-      <div className="flex items-center gap-3">
-        <WeatherBadge />
-        <StatusPill />
-      </div>
-    </nav>
-  );
-}
+          {/* ── CENTER: Nav links ──────────────────────── */}
+          <div
+            style={{
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 28,
+            }}
+          >
+            {navItems.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  style={{
+                    fontSize: 13.5,
+                    fontWeight: isActive ? 600 : 450,
+                    color: isActive ? "#111111" : "#555555",
+                    textDecoration: "none",
+                    padding: "6px 4px",
+                    borderBottom: isActive ? "2px solid #111111" : "2px solid transparent",
+                    transition: "color 0.15s",
+                    whiteSpace: "nowrap",
+                  }}
+                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "#111111")}
+                  onMouseLeave={(e) =>
+                    ((e.currentTarget as HTMLElement).style.color = isActive ? "#111111" : "#555555")
+                  }
+                >
+                  {item.name}
+                </Link>
+              );
+            })}
+          </div>
 
-/* ── Sub-components ───────────────────────────────────── */
+          {/* ── RIGHT: CTA + Icons ─────────────────────── */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              flexShrink: 0,
+            }}
+          >
+            {/* Get a quote button */}
+            <Link
+              href="/get-quote"
+              style={{
+                padding: "8px 18px",
+                borderRadius: 9999,
+                background: "#ffffff",
+                color: "#111111",
+                fontSize: 13,
+                fontWeight: 550,
+                textDecoration: "none",
+                border: "1.5px solid #DDDDD",
+                boxShadow: "0 1px 4px rgba(0,0,0,0.07)",
+                transition: "background 0.15s, box-shadow 0.15s",
+                whiteSpace: "nowrap",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.background = "#F5F5F5";
+                (e.currentTarget as HTMLElement).style.boxShadow = "0 2px 8px rgba(0,0,0,0.10)";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.background = "#ffffff";
+                (e.currentTarget as HTMLElement).style.boxShadow = "0 1px 4px rgba(0,0,0,0.07)";
+              }}
+            >
+              Get a quote
+            </Link>
 
-function HexLogo() {
-  return (
-    <svg width="26" height="30" viewBox="0 0 26 30" fill="none" aria-hidden>
-      <path
-        d="M13 0L26 7.5V22.5L13 30L0 22.5V7.5L13 0Z"
-        fill="#F97316"
-      />
-      <path
-        d="M13 8L8.5 16H17.5L13 8Z"
-        fill="#0D0D0D"
-        fillOpacity="0.9"
-      />
-      <rect x="11.5" y="16" width="3" height="5" rx="0.5" fill="#0D0D0D" fillOpacity="0.9" />
-    </svg>
-  );
-}
+            {/* Search */}
+            <IconBtn label="Search">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </IconBtn>
 
-function WeatherBadge() {
-  return (
-    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#161616] border border-[#2A2A2A] text-[12px] text-[#A3A3A3]">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="M20 17.58A5 5 0 0018 8h-1.26A8 8 0 104 16.25" />
-        <path d="M8 16h.01M8 20h.01M12 18h.01M12 22h.01M16 16h.01" />
-      </svg>
-      Rain&nbsp;36°C
-    </div>
-  );
-}
+            {/* User */}
+            <IconBtn label="Account">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </IconBtn>
 
-function StatusPill() {
-  return (
-    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#161616] border border-[#2A2A2A] text-[12px] text-white">
-      <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse-dot" aria-hidden />
-      Ongoing&nbsp;
-      <span className="text-[#F97316] font-bold">12</span>
-    </div>
+            {/* Cart */}
+            <IconBtn label="Cart">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+              </svg>
+            </IconBtn>
+          </div>
+        </div>
+      </nav>
+    </>
   );
 }

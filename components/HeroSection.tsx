@@ -16,7 +16,7 @@ function ParticleField() {
   const positions = useMemo(() => {
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3]     = (Math.random() - 0.5) * 40;
+      pos[i * 3] = (Math.random() - 0.5) * 40;
       pos[i * 3 + 1] = (Math.random() - 0.5) * 24;
       pos[i * 3 + 2] = (Math.random() - 0.5) * 20 - 5;
     }
@@ -92,9 +92,9 @@ function DroneModel({ onArrived }: DroneModelProps) {
     return clone;
   }, [scene]);
 
-  const ref        = useRef<THREE.Group>(null);
-  const target     = useRef({ x: -10, rotY: 0.6 });
-  const arrived    = useRef(false);
+  const ref = useRef<THREE.Group>(null);
+  const target = useRef({ x: -10, rotY: 0.6 });
+  const arrived = useRef(false);
 
   useEffect(() => {
     const tween = gsap.to(target.current, {
@@ -116,10 +116,10 @@ function DroneModel({ onArrived }: DroneModelProps) {
   useFrame((state) => {
     if (!ref.current) return;
     const t = state.clock.elapsedTime;
-    ref.current.position.x  = target.current.x;
-    ref.current.position.y  = Math.sin(t * 1.2) * 0.1;
-    ref.current.rotation.y  = target.current.rotY + Math.sin(t * 0.4) * 0.06;
-    ref.current.rotation.z  = Math.sin(t * 0.6) * 0.02;
+    ref.current.position.x = target.current.x;
+    ref.current.position.y = Math.sin(t * 1.2) * 0.1;
+    ref.current.rotation.y = target.current.rotY + Math.sin(t * 0.4) * 0.06;
+    ref.current.rotation.z = Math.sin(t * 0.6) * 0.02;
   });
 
   return (
@@ -140,7 +140,7 @@ function HeroScene({ onArrived }: { onArrived: () => void }) {
     <>
       <color attach="background" args={["#0D0D0D"]} />
       <ambientLight intensity={0.5} />
-      <directionalLight position={[6, 8, 4]}  intensity={2.2} color="#ffffff" castShadow />
+      <directionalLight position={[6, 8, 4]} intensity={2.2} color="#ffffff" castShadow />
       <directionalLight position={[-4, 2, -2]} intensity={0.4} color="#F97316" />
       <pointLight position={[0, -3, 2]} intensity={0.6} color="#F97316" distance={8} />
 
@@ -168,7 +168,7 @@ function HeroOverlay({ visible }: OverlayProps) {
   const hide = "opacity-0 translate-y-4";
 
   return (
-    <div className="absolute inset-0 pointer-events-none select-none">
+    <div className="absolute inset-0 pointer-events-none select-none" style={{ pointerEvents: "none" }}>
       {/* Vignette */}
       <div
         className="absolute inset-0"
@@ -199,7 +199,7 @@ function HeroOverlay({ visible }: OverlayProps) {
           <div className="h-px w-12 bg-[#F97316]" />
         </div>
         <h1 className="text-[72px] font-bold leading-none tracking-tight text-white">
-          DHMR-3200
+          F450 Quadcopter X
         </h1>
         <p className="text-[#A3A3A3] text-xl mt-3 font-light tracking-wide">
           Agricultural Precision Drone
@@ -212,37 +212,29 @@ function HeroOverlay({ visible }: OverlayProps) {
 
       {/* ── Bottom-right: Scroll indicator ─────────── */}
       <div
-        className={`absolute bottom-8 right-8 flex flex-col items-center gap-2 ${base} ${
-          visible ? "opacity-100" : "opacity-0"
-        } delay-200`}
+        className={`absolute bottom-8 right-8 flex flex-col items-center gap-2 cursor-pointer ${base} ${visible ? "opacity-100" : "opacity-0"
+          } delay-200`}
+        style={{ pointerEvents: "auto" }}   // ← ADD THIS
+        onClick={() => {
+          document.getElementById("parts")?.scrollIntoView({ behavior: "smooth" });
+        }}
+        role="button"
+        aria-label="Scroll to components"
       >
         <span className="text-[10px] text-[#A3A3A3] uppercase tracking-[0.2em]">
           Scroll
         </span>
         <div className="animate-chevron">
-          <svg
-            width="16"
-            height="10"
-            viewBox="0 0 16 10"
-            fill="none"
-            aria-hidden
-          >
-            <path
-              d="M1 1L8 8L15 1"
-              stroke="#F97316"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+          <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden>
+            <path d="M1 1L8 8L15 1" stroke="#F97316" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
       </div>
 
       {/* ── Top-left: Orange tag line ───────────────── */}
       <div
-        className={`absolute top-20 left-8 ${base} ${
-          visible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4"
-        } delay-300`}
+        className={`absolute top-20 left-8 ${base} ${visible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4"
+          } delay-300`}
       >
         <div className="flex items-center gap-2 mb-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-[#F97316]" />
@@ -257,14 +249,13 @@ function HeroOverlay({ visible }: OverlayProps) {
 
       {/* ── Top-right: Spec snippets ────────────────── */}
       <div
-        className={`absolute top-20 right-8 text-right ${base} ${
-          visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
-        } delay-300`}
+        className={`absolute top-20 right-8 text-right ${base} ${visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
+          } delay-300`}
       >
         {[
-          ["Range",   "12 km"],
+          ["Range", "12 km"],
           ["Payload", "16 kg"],
-          ["IP Rating","IP67"],
+          ["IP Rating", "IP67"],
         ].map(([label, val]) => (
           <div key={label} className="mb-2">
             <span className="text-[11px] text-[#A3A3A3] uppercase tracking-wider">
@@ -302,7 +293,7 @@ function HeroSkeleton() {
 ═══════════════════════════════════════════════════════ */
 export default function HeroSection() {
   const [overlayVisible, setOverlayVisible] = useState(false);
-  const [canvasReady,    setCanvasReady]    = useState(false);
+  const [canvasReady, setCanvasReady] = useState(false);
 
   const handleArrived = useCallback(() => {
     setOverlayVisible(true);
