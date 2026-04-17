@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { setToken, getUser, setUser, signup } from '@/lib/auth';
 
 /* ═══════════════════════════════════════════════════════════
    GLOBAL CSS — keyframes + resets
@@ -497,13 +498,42 @@ function TelemetryCard({ lines, top, left, right, delay = '0s', accent = 'rgba(1
 /* ═══════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════ */
-export default function AntiGravityLoginPage() {
+export function LoginPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect');
+  const safeRedirect = redirect?.startsWith('/') ? redirect : '/landing';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [hovLogin, setHovLogin] = useState(false);
   const [hovSSO, setHovSSO] = useState(false);
   const [hovSignup, setHovSignup] = useState(false);
+
+  const [error, setError] = useState('');
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!email) { setError('Enter your email'); return; }
+
+    const stored = getUser();
+
+    if (stored) {
+      // Validate email matches stored account
+      if (stored.email.toLowerCase() !== email.toLowerCase()) {
+        setError('Email not found. Please sign up.');
+        return;
+      }
+      // Email matches — log in
+      setToken('dronex_session_' + Date.now());
+    } else {
+      // No account exists — create a guest profile
+      signup({ name: email.split('@')[0], email, phone: '' });
+    }
+
+    router.push(safeRedirect);
+  };
 
   // Parallax state for the right panel image
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
@@ -841,7 +871,7 @@ export default function AntiGravityLoginPage() {
             </div>
 
             {/* ── Form ── */}
-            <form onSubmit={(e) => e.preventDefault()} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={handleLogin} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
               <EmailInput value={email} onChange={setEmail} />
               <PasswordInput value={password} onChange={setPassword} />
@@ -981,5 +1011,13 @@ export default function AntiGravityLoginPage() {
         </div>
       </main>
     </>
+  );
+}
+
+export default function AntiGravityLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageInner />
+    </Suspense>
   );
 }

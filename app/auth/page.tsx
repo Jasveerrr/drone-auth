@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { signup } from '@/lib/auth';
 
 /* ═══════════════════════════════════════════════════════════
    KEYFRAMES + GLOBAL RESETS  (injected once into <head>)
@@ -318,10 +319,32 @@ function Annotation({ label, value, unit, top, left, right, pulse, delay = '0s' 
 ═══════════════════════════════════════════════════════════ */
 export default function AntiGravityLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+
+  // ── Signup step state ──
+  const [step,     setStep]     = useState<1 | 2>(1);
+  const [email,    setEmail]    = useState('');
+  const [name,     setName]     = useState('');
+  const [phone,    setPhone]    = useState('');
+  const [password, setPassword] = useState('');
+
   const [hovContinue, setHovContinue] = useState(false);
-  const [hovLogin, setHovLogin] = useState(false);
+  const [hovLogin,    setHovLogin]    = useState(false);
   const scanRef = useRef<HTMLDivElement>(null);
+
+  // ── Step 1: capture email → go to step 2 ──
+  const handleContinue = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setStep(2);
+  };
+
+  // ── Step 2: full signup ──
+  const handleSignup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !phone || !password) return;
+    signup({ name, email, phone });
+    router.push('/get-quote');
+  };
 
   return (
     <>
@@ -477,107 +500,143 @@ export default function AntiGravityLoginPage() {
             </div>
 
             {/* ── Form ─────────────────────────────────── */}
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              noValidate
-              style={{ display: 'flex', flexDirection: 'column', gap: '0' }}
-            >
-              <EmailInput value={email} onChange={setEmail} />
-
-              {/* Primary CTA */}
-              <button
-                id="ag-continue-btn"
-                type="submit"
-                onMouseEnter={() => setHovContinue(true)}
-                onMouseLeave={() => setHovContinue(false)}
-                style={{
-                  marginTop: '14px',
-                  width: '100%',
-                  padding: '14px 20px',
-                  border: 'none',
-                  borderRadius: '10px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  color: hovContinue ? '#fff' : '#0f1a0f',
-                  background: hovContinue
-                    ? 'linear-gradient(135deg, #9fc98d 0%, #7fa96e 60%, #5d8552 100%)'
-                    : 'linear-gradient(135deg, #8aba7a 0%, #7fa96e 60%, #638f52 100%)',
-                  boxShadow: hovContinue
-                    ? '0 8px 36px rgba(127,169,110,0.5), 0 2px 10px rgba(0,0,0,0.5)'
-                    : '0 4px 20px rgba(127,169,110,0.28), 0 1px 6px rgba(0,0,0,0.4)',
-                  transform: hovContinue ? 'translateY(-2px)' : 'translateY(0)',
-                  transition: 'all 0.22s ease',
-                  letterSpacing: '0.025em',
-                }}
+            {step === 1 ? (
+              /* STEP 1 — Email */
+              <form
+                onSubmit={handleContinue}
+                noValidate
+                style={{ display: 'flex', flexDirection: 'column', gap: '0' }}
               >
-                Continue with email
-              </button>
+                <EmailInput value={email} onChange={setEmail} />
 
-              {/* Legal */}
-              <p style={{
-                marginTop: '11px',
-                fontSize: '10px',
-                color: 'rgba(127,169,110,0.32)',
-                lineHeight: 1.6,
-                textAlign: 'center',
-                letterSpacing: '0.01em',
-              }}>
-                By signing up, you agree to our{' '}
-                <a href="#" style={{ color: 'rgba(127,169,110,0.55)', textDecoration: 'underline' }}>
-                  Terms and Conditions
-                </a>{' '}
-                and{' '}
-                <a href="#" style={{ color: 'rgba(127,169,110,0.55)', textDecoration: 'underline' }}>
-                  Privacy Policy
-                </a>.
-              </p>
-
-              {/* Divider */}
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: '12px',
-                margin: '18px 0',
-              }}>
-                <div style={{ flex: 1, height: '1px', background: 'rgba(127,169,110,0.1)' }} />
-                <span style={{
-                  fontSize: '9px', letterSpacing: '0.18em',
-                  color: 'rgba(127,169,110,0.28)',
-                  textTransform: 'uppercase',
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}>
-                  or
-                </span>
-                <div style={{ flex: 1, height: '1px', background: 'rgba(127,169,110,0.1)' }} />
-              </div>
-
-              {/* Already have an account row */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px' }}>
-                <span style={{ fontSize: '13px', color: 'rgba(127,169,110,0.42)' }}>
-                  Already have an account?
-                </span>
+                {/* Primary CTA */}
                 <button
-                  id="ag-login-btn"
-                  type="button"
-                  onClick={() => router.push('/login')}
-                  onMouseEnter={() => setHovLogin(true)}
-                  onMouseLeave={() => setHovLogin(false)}
+                  id="ag-continue-btn"
+                  type="submit"
+                  onMouseEnter={() => setHovContinue(true)}
+                  onMouseLeave={() => setHovContinue(false)}
                   style={{
-                    padding: '8px 22px',
-                    border: `1.5px solid ${hovLogin ? 'rgba(127,169,110,0.55)' : 'rgba(127,169,110,0.22)'}`,
-                    borderRadius: '8px',
-                    background: hovLogin ? 'rgba(127,169,110,0.09)' : 'transparent',
-                    color: hovLogin ? '#c5e0ba' : 'rgba(127,169,110,0.6)',
-                    fontSize: '13px',
-                    fontWeight: 600,
+                    marginTop: '14px',
+                    width: '100%',
+                    padding: '14px 20px',
+                    border: 'none',
+                    borderRadius: '10px',
+                    fontSize: '14px',
+                    fontWeight: 700,
                     cursor: 'pointer',
-                    transition: 'all 0.18s ease',
-                    letterSpacing: '0.02em',
+                    color: hovContinue ? '#fff' : '#0f1a0f',
+                    background: hovContinue
+                      ? 'linear-gradient(135deg, #9fc98d 0%, #7fa96e 60%, #5d8552 100%)'
+                      : 'linear-gradient(135deg, #8aba7a 0%, #7fa96e 60%, #638f52 100%)',
+                    boxShadow: hovContinue
+                      ? '0 8px 36px rgba(127,169,110,0.5), 0 2px 10px rgba(0,0,0,0.5)'
+                      : '0 4px 20px rgba(127,169,110,0.28), 0 1px 6px rgba(0,0,0,0.4)',
+                    transform: hovContinue ? 'translateY(-2px)' : 'translateY(0)',
+                    transition: 'all 0.22s ease',
+                    letterSpacing: '0.025em',
                   }}
                 >
-                  Log in
+                  Continue with email
                 </button>
-              </div>
-            </form>
+              </form>
+            ) : (
+              /* STEP 2 — Name / Phone / Password */
+              <form
+                onSubmit={handleSignup}
+                noValidate
+                style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+              >
+                {/* Back link */}
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    color: 'rgba(127,169,110,0.6)', fontSize: '12px',
+                    textAlign: 'left', padding: 0, marginBottom: 4,
+                    fontFamily: "'Space Grotesk', system-ui, sans-serif",
+                  }}
+                >
+                  ← Back
+                </button>
+
+                {/* Readonly email badge */}
+                <div style={{
+                  padding: '8px 14px',
+                  background: 'rgba(127,169,110,0.06)',
+                  border: '1px solid rgba(127,169,110,0.16)',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  color: 'rgba(127,169,110,0.7)',
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}>
+                  {email}
+                </div>
+
+                {(['Name', 'Phone', 'Password'] as const).map((label) => {
+                  const val   = label === 'Name' ? name : label === 'Phone' ? phone : password;
+                  const setFn = label === 'Name' ? setName : label === 'Phone' ? setPhone : setPassword;
+                  return (
+                    <div key={label}>
+                      <label style={{
+                        display: 'block', fontSize: '10px', fontWeight: 600,
+                        letterSpacing: '0.13em', textTransform: 'uppercase',
+                        color: 'rgba(127,169,110,0.55)', marginBottom: 7,
+                        fontFamily: "'Space Grotesk', system-ui, sans-serif",
+                      }}>{label}</label>
+                      <input
+                        type={label === 'Password' ? 'password' : label === 'Phone' ? 'tel' : 'text'}
+                        value={val}
+                        onChange={(e) => setFn(e.target.value)}
+                        placeholder={label === 'Name' ? 'Full name' : label === 'Phone' ? '+91 XXXXX XXXXX' : '••••••••'}
+                        style={{
+                          width: '100%',
+                          background: 'rgba(127,169,110,0.03)',
+                          border: '1.5px solid rgba(127,169,110,0.16)',
+                          borderRadius: 10, padding: '12px 16px',
+                          fontSize: 14, color: '#e8f5e2', outline: 'none',
+                          fontFamily: "'Space Grotesk', system-ui, sans-serif",
+                          transition: 'border-color 0.2s',
+                        }}
+                        onFocus={(e) => (e.currentTarget.style.borderColor = 'rgba(127,169,110,0.5)')}
+                        onBlur={(e)  => (e.currentTarget.style.borderColor = 'rgba(127,169,110,0.16)')}
+                      />
+                    </div>
+                  );
+                })}
+
+                <button
+                  id="ag-signup-submit-btn"
+                  type="submit"
+                  onMouseEnter={() => setHovContinue(true)}
+                  onMouseLeave={() => setHovContinue(false)}
+                  style={{
+                    marginTop: '6px',
+                    width: '100%',
+                    padding: '14px 20px',
+                    border: 'none',
+                    borderRadius: '10px',
+                    fontSize: '14px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    color: hovContinue ? '#fff' : '#0f1a0f',
+                    background: hovContinue
+                      ? 'linear-gradient(135deg, #9fc98d 0%, #7fa96e 60%, #5d8552 100%)'
+                      : 'linear-gradient(135deg, #8aba7a 0%, #7fa96e 60%, #638f52 100%)',
+                    boxShadow: hovContinue
+                      ? '0 8px 36px rgba(127,169,110,0.5), 0 2px 10px rgba(0,0,0,0.5)'
+                      : '0 4px 20px rgba(127,169,110,0.28), 0 1px 6px rgba(0,0,0,0.4)',
+                    transition: 'all 0.22s ease',
+                    letterSpacing: '0.025em',
+                  }}
+                >
+                  Create account →
+                </button>
+              </form>
+            )}
+
+
+
 
             {/* ── Footer metadata ─────────────────────── */}
             <div style={{

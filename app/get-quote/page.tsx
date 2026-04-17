@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
+import { isAuthenticated } from "@/lib/auth";
 
 /* ─── Design tokens ──────────────────────────────── */
 const G = "#84cc16";          // lime green accent
@@ -266,12 +268,26 @@ function Step4({ value, set }: { value: Details; set: (v: Details) => void }) {
 
 /* ─── Main page ──────────────────────────────────── */
 export default function GetQuotePage() {
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [isAuthed, setIsAuthed] = useState(false);
+
+  // Step/form state — always declared (Rules of Hooks)
   const [step, setStep] = useState(1);
   const [service, setService]   = useState("");
   const [farmSize, setFarmSize] = useState("");
   const [crops, setCrops]       = useState<string[]>([]);
   const [details, setDetails]   = useState<Details>({ name: "", phone: "", location: "" });
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    const authed = isAuthenticated();
+    setIsAuthed(authed);
+    setMounted(true);
+    if (!authed) {
+      router.push("/auth");
+    }
+  }, [router]);
 
   const toggleCrop = (c: string) =>
     setCrops((p) => p.includes(c) ? p.filter((x) => x !== c) : [...p, c]);
@@ -288,6 +304,9 @@ export default function GetQuotePage() {
     e.preventDefault();
     setSubmitted(true);
   };
+
+  // Wait for client mount — matches server (no localStorage on server)
+  if (!mounted || !isAuthed) return null;
 
   return (
     <div style={{ background: "#f9fafb", minHeight: "100vh", paddingTop: 64 }}>
