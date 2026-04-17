@@ -34,10 +34,23 @@ export default function MapWithDraw({ onAreaChange, onClear, flyToCoords, routeC
 
   // ── 1. Init map (runs once) ──────────────────────────────
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    // Guard 1: already have a map instance in the ref
+    if (mapRef.current) return;
+    // Guard 2: container DOM node not yet available
+    if (!containerRef.current) return;
+    // Guard 3: Leaflet already attached to this DOM node
+    //          (React 18 Strict Mode runs effects twice in dev)
+    if ((containerRef.current as any)._leaflet_id) return;
+
+    let cancelled = false; // abort flag for async init
 
     const init = async () => {
       const L = (await import("leaflet")) as any;
+
+      // Bail out if cleanup already ran while we were awaiting the import
+      if (cancelled || !containerRef.current) return;
+      // Re-check _leaflet_id after the async gap
+      if ((containerRef.current as any)._leaflet_id) return;
 
       // Fix default marker icons (broken in webpack)
       delete L.Icon.Default.prototype._getIconUrl;
@@ -69,6 +82,7 @@ export default function MapWithDraw({ onAreaChange, onClear, flyToCoords, routeC
       map.addLayer(drawnItems);
 
       await import("leaflet-draw");
+      if (cancelled) return; // cleanup ran during leaflet-draw import
       // @ts-ignore
       await import("leaflet-draw/dist/leaflet.draw.css");
 
@@ -169,10 +183,12 @@ export default function MapWithDraw({ onAreaChange, onClear, flyToCoords, routeC
     init();
 
     return () => {
+      cancelled = true; // stop the async init if it's still in-flight
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
       }
+      featureGroupRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
