@@ -1,421 +1,317 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF, Environment, OrbitControls } from "@react-three/drei";
-import {
-  Suspense,
-  useRef,
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-} from "react";
-import * as THREE from "three";
+import { useState, useEffect } from "react";
 
-/* ── Part definitions ─────────────────────────────────── */
-interface Part {
-  id: number;
-  name: string;
-  shortDesc: string;
-  description: string;
-  specs: string[];
-  meshRange: [number, number]; // fraction of total meshes to highlight
+interface PartsExploderProps {
+  selectedAnnotation?: number | null;
 }
 
-const PARTS: Part[] = [
-  {
-    id: 0,
-    name: "Spray Nozzle Array",
-    shortDesc: "Ultra-fine variable atomisation",
-    description:
-      "Eight independently controlled nozzles deliver droplets from 50–500µm at variable flow rates. Ceramic tips rated for 5,000 hours of operation. Anti-drip solenoids engage on-the-fly to prevent run-off.",
-    specs: [
-      "Droplet size: 50–500 µm",
-      "Flow rate: 0.8–3.2 L/min per nozzle",
-      "Swath width: 7–12 m adaptive",
-    ],
-    meshRange: [0, 0.2],
-  },
+const droneParts = [
   {
     id: 1,
-    name: "HD Camera Module",
-    shortDesc: "4K aerial vision, dual-axis gimbal",
+    annotationIndex: 1,
+    name: "F450 Frame",
+    category: "Structure",
     description:
-      "A Sony IMX586 sensor sits behind a 25mm f/1.8 lens stabilised on a 3-axis gimbal. Capable of capturing 4K/60fps video and 48 MP stills for field-level NDVI analysis in real time.",
-    specs: [
-      "Sensor: 1/2\" Sony IMX586, 48 MP",
-      "Video: 4K @ 60 fps / 2.7K @ 120 fps",
-      "Gimbal: ±0.01° stabilisation",
-    ],
-    meshRange: [0.2, 0.4],
+      "Quadcopter chassis made from nylon/fiberglass composite. Wheelbase: 450mm. Weighs ~282g. Supports up to 1.2kg payload.",
+    specs: { Weight: "282g", Material: "Nylon + Fiberglass", Wheelbase: "450mm" },
+    status: "Active",
+    color: "#1a1a1a",
   },
   {
     id: 2,
-    name: "LiDAR Sensor",
-    shortDesc: "Terrain-following at 50 Hz",
+    annotationIndex: 2,
+    name: "A2212 Brushless Motor",
+    category: "Propulsion",
     description:
-      "A solid-state LiDAR unit scans at 50 Hz with 0.5 cm resolution to generate real-time terrain maps and maintain a precise constant height above the crop canopy — even across sloped or uneven ground.",
-    specs: [
-      "Range: 0.1–30 m",
-      "Accuracy: ±0.5 cm",
-      "Scan frequency: 50 Hz",
-    ],
-    meshRange: [0.4, 0.6],
+      "930KV brushless outrunner motor. Runs on 2-3S LiPo. Max thrust ~1kg per motor. 4 motors total on this frame.",
+    specs: { KV: "930KV", Voltage: "2-3S LiPo", "Max Thrust": "~1kg", Count: "4x" },
+    status: "Active",
+    color: "#c0392b",
   },
   {
     id: 3,
-    name: "Battery Pack",
-    shortDesc: "95 Wh intelligent smart-cell",
+    annotationIndex: 3,
+    name: "30A ESC",
+    category: "Electronics",
     description:
-      "A 22.2 V / 43.6 Ah LiPo battery pack with active cell balancing and onboard BMS. Hot-swap capable in under 60 seconds. Delivers 38+ minutes of spray endurance at 8 m/s cruise speed.",
-    specs: [
-      "Capacity: 43.6 Ah / 95 Wh",
-      "Charge time: 18 min (2C rapid)",
-      "Flight time: 38 min (spray mode)",
-    ],
-    meshRange: [0.6, 0.8],
+      "Electronic Speed Controller rated at 30A continuous. Controls motor RPM via PWM signal from flight controller.",
+    specs: { Rating: "30A", Protocol: "PWM", Count: "4x", BEC: "5V/3A" },
+    status: "Active",
+    color: "#2980b9",
   },
   {
     id: 4,
-    name: "Propulsion Arms",
-    shortDesc: "Carbon-fibre folding hexagonal frame",
+    annotationIndex: 4,
+    name: "Flight Controller (FC)",
+    category: "Avionics",
     description:
-      "Six foldable carbon-fibre arms each carry a 28-inch coaxial motor pod. The brushless motors output 6.2 kg thrust each, providing a 3:1 thrust-to-weight ratio. Folded size fits a standard carry case.",
-    specs: [
-      "Motors: 6× 100 KV brushless, 6.2 kg thrust",
-      "Props: 28\" CF foldable",
-      "Max payload: 16 kg",
-    ],
-    meshRange: [0.8, 1.0],
+      "APM/Pixhawk-style controller running ArduPilot firmware. Handles stabilization, GPS waypoints, and mission planning.",
+    specs: { Firmware: "ArduPilot", IMU: "MPU-6000", GPS: "Integrated", Ports: "PWM x8" },
+    status: "Active",
+    color: "#27ae60",
+  },
+  {
+    id: 5,
+    annotationIndex: 5,
+    name: "LiPo Battery",
+    category: "Power",
+    description:
+      "3S 5200mAh LiPo battery. Provides ~18-22 min flight time under normal agricultural load. Discharge rate: 25C.",
+    specs: { Capacity: "5200mAh", Cells: "3S (11.1V)", "C Rating": "25C", "Flight Time": "~20 min" },
+    status: "Active",
+    color: "#f39c12",
+  },
+  {
+    id: 6,
+    annotationIndex: 6,
+    name: "1045 Propellers",
+    category: "Propulsion",
+    description:
+      "10x4.5 inch carbon fiber reinforced props. CW and CCW pairs. Optimized for efficient lift at low RPM.",
+    specs: { Size: "10x4.5 inch", Material: "CF Reinforced", Pairs: "2x CW + 2x CCW" },
+    status: "Active",
+    color: "#1a1a1a",
+  },
+  {
+    id: 7,
+    annotationIndex: 7,
+    name: "Spray Nozzle System",
+    category: "Agriculture",
+    description:
+      "Precision spray system with 2L tank capacity. Flow rate: 0.8L/min. Covers ~1 acre per tank. Controlled via FC relay.",
+    specs: { "Tank Capacity": "2L", "Flow Rate": "0.8L/min", Coverage: "~1 acre/tank", Control: "FC Relay" },
+    status: "Active",
+    color: "#16a085",
   },
 ];
 
-/* ═══════════════════════════════════════════════════════
-   3D PARTS MODEL (inside Canvas, receives activePart)
-═══════════════════════════════════════════════════════ */
-interface PartsModelProps {
-  activePart: number;
-}
+export default function PartsExploder({ selectedAnnotation }: PartsExploderProps) {
+  const [selectedPart, setSelectedPart] = useState<(typeof droneParts)[0] | null>(null);
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
-function PartsModel({ activePart }: PartsModelProps) {
-  const { scene } = useGLTF("/output.GLB");
-  const model = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        if (Array.isArray(mesh.material)) {
-          mesh.material = mesh.material.map((m) => m.clone());
-        } else {
-          mesh.material = mesh.material.clone();
-        }
-      }
-    });
-    return clone;
-  }, [scene]);
-
-  const ref       = useRef<THREE.Group>(null);
-  const meshesRef = useRef<THREE.Mesh[]>([]);
-
-  // Collect all meshes once
   useEffect(() => {
-    const meshes: THREE.Mesh[] = [];
-    model.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) meshes.push(child as THREE.Mesh);
-    });
-    meshesRef.current = meshes;
-  }, [model]);
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
-  // Apply highlight whenever activePart changes
   useEffect(() => {
-    const meshes = meshesRef.current;
-    if (!meshes.length) return;
-
-    const total = meshes.length;
-    meshes.forEach((mesh, i) => {
-      const fraction = i / total;
-      const part     = PARTS[activePart < 0 ? 0 : activePart];
-      const inRange  =
-        activePart < 0
-          ? false
-          : fraction >= part.meshRange[0] && fraction < part.meshRange[1];
-
-      const mats = Array.isArray(mesh.material)
-        ? (mesh.material as THREE.MeshStandardMaterial[])
-        : [mesh.material as THREE.MeshStandardMaterial];
-
-      mats.forEach((mat) => {
-        if (!mat || !("emissive" in mat)) return;
-        if (activePart < 0) {
-          // No part active — restore defaults
-          mat.emissive        = new THREE.Color("#000000");
-          mat.emissiveIntensity = 0;
-          mat.opacity         = 1;
-          mat.transparent     = false;
-        } else if (inRange) {
-          // Highlighted part → orange emissive glow
-          mat.emissive          = new THREE.Color("#F97316");
-          mat.emissiveIntensity = 1.2;
-          mat.opacity           = 1;
-          mat.transparent       = false;
-        } else {
-          // Other parts → dim them
-          mat.emissive          = new THREE.Color("#000000");
-          mat.emissiveIntensity = 0;
-          mat.opacity           = 0.15;
-          mat.transparent       = true;
-        }
-      });
-    });
-  }, [activePart]);
-
-  useFrame((state) => {
-    if (!ref.current) return;
-    const t = state.clock.elapsedTime;
-    ref.current.position.y  = Math.sin(t * 1.0) * 0.08;
-    ref.current.rotation.y += 0.003;
-  });
-
-  return (
-    <primitive
-      ref={ref}
-      object={model}
-      scale={0.009}
-      position={[0, -0.6, 0]}
-    />
-  );
-}
-
-/* ═══════════════════════════════════════════════════════
-   PART CARD (right-panel)
-═══════════════════════════════════════════════════════ */
-interface PartCardProps {
-  part: Part;
-  active: boolean;
-  onActivate: () => void;
-}
-
-function PartCard({ part, active, onActivate }: PartCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  // IntersectionObserver → activate when card enters viewport
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) onActivate(); },
-      { threshold: 0.5 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [onActivate]);
+    if (selectedAnnotation != null) {
+      const match = droneParts.find((p) => p.annotationIndex === selectedAnnotation);
+      if (match) setSelectedPart(match);
+    }
+  }, [selectedAnnotation]);
 
   return (
     <div
-      ref={cardRef}
-      onClick={onActivate}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onActivate()}
-      aria-pressed={active}
-      className={`
-        relative mb-6 rounded-2xl border cursor-pointer
-        transition-all duration-500 overflow-hidden
-        ${active
-          ? "border-[#F97316] bg-[#1C1C1C] shadow-[0_0_32px_rgba(249,115,22,0.18)]"
-          : "border-[#2A2A2A] bg-[#161616] hover:border-[#3A3A3A]"
-        }
-      `}
+      style={{
+        background: "white",
+        borderRadius: 16,
+        border: "1px solid #e5e5e5",
+        padding: 20,
+      }}
     >
-      {/* Orange accent bar */}
-      <div
-        className={`absolute left-0 top-0 bottom-0 w-[3px] rounded-l-2xl transition-all duration-500 ${
-          active ? "bg-[#F97316]" : "bg-transparent"
-        }`}
-      />
+      {/* Header */}
+      <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: "#1a1a1a" }}>Part Explorer</p>
+      <p style={{ fontSize: 12, color: "#888", marginTop: 4, marginBottom: 16 }}>
+        Click a part below or tap an annotation on the 3D model
+      </p>
 
-      {/* Header row */}
-      <div className="flex items-center justify-between p-5 pl-7">
-        <div>
-          <div className="flex items-center gap-2 mb-0.5">
-            <span
-              className={`text-[10px] font-bold uppercase tracking-[0.2em] transition-colors ${
-                active ? "text-[#F97316]" : "text-[#A3A3A3]"
-              }`}
+      {/* Parts list */}
+      <div>
+        {droneParts.map((part) => {
+          const isSelected = selectedPart?.id === part.id;
+          const isHovered = hoveredId === part.id;
+          return (
+            <div
+              key={part.id}
+              onClick={() => setSelectedPart(isSelected ? null : part)}
+              onMouseEnter={() => setHoveredId(part.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 12px",
+                borderRadius: 10,
+                cursor: "pointer",
+                marginBottom: 4,
+                transition: "background 0.15s",
+                background: isSelected ? "#1a1a1a" : isHovered ? "#f7f7f7" : "transparent",
+              }}
             >
-              Part {String(part.id + 1).padStart(2, "0")}
-            </span>
-          </div>
-          <h3
-            className={`text-lg font-bold transition-colors ${
-              active ? "text-white" : "text-[#A3A3A3]"
-            }`}
-          >
-            {part.name}
-          </h3>
-          <p className="text-[#A3A3A3] text-[13px] mt-0.5">{part.shortDesc}</p>
-        </div>
-        <div
-          className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-all duration-300 ${
-            active
-              ? "border-[#F97316] bg-[#F97316]/10"
-              : "border-[#2A2A2A] bg-transparent"
-          }`}
-        >
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="none"
-            aria-hidden
-            className={`transition-transform duration-300 ${active ? "rotate-90" : ""}`}
-          >
-            <path
-              d="M2 6h8M6 2l4 4-4 4"
-              stroke={active ? "#F97316" : "#A3A3A3"}
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+              {/* Dot */}
+              <div
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  background: part.color,
+                  flexShrink: 0,
+                }}
+              />
+              {/* Middle */}
+              <div style={{ flex: 1 }}>
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 500,
+                    color: isSelected ? "white" : "#1a1a1a",
+                  }}
+                >
+                  {part.name}
+                </span>
+                <span
+                  style={{
+                    display: "inline-block",
+                    fontSize: 10,
+                    padding: "2px 8px",
+                    borderRadius: 20,
+                    marginLeft: 6,
+                    background: isSelected ? "#333" : "#f0f0f0",
+                    color: isSelected ? "#aaa" : "#555",
+                  }}
+                >
+                  {part.category}
+                </span>
+              </div>
+              {/* Chevron */}
+              <span style={{ fontSize: 14, color: isSelected ? "white" : "#bbb" }}>›</span>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Expandable content */}
+      {/* Detail panel */}
       <div
-        className={`overflow-hidden transition-all duration-500 ${
-          active ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
-        }`}
+        style={{
+          overflow: "hidden",
+          maxHeight: selectedPart ? "500px" : "0",
+          transition: "max-height 0.3s ease",
+          marginTop: selectedPart ? 8 : 0,
+        }}
       >
-        <div className="px-7 pb-6 pl-7">
-          {/* Divider */}
-          <div className="h-px bg-[#2A2A2A] mb-4" />
+        {selectedPart && (
+          <div style={{ background: "#f9f9f9", borderRadius: 12, padding: 16 }}>
+            {/* Name */}
+            <p style={{ fontSize: 16, fontWeight: 600, margin: 0, color: "#1a1a1a" }}>
+              {selectedPart.name}
+            </p>
 
-          {/* Specs */}
-          <ul className="space-y-2 mb-4">
-            {part.specs.map((spec) => (
-              <li key={spec} className="flex items-start gap-2 text-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] mt-1.5 flex-shrink-0" />
-                <span className="text-[#A3A3A3]">{spec}</span>
-              </li>
-            ))}
-          </ul>
+            {/* Status badge */}
+            <span
+              style={{
+                display: "inline-block",
+                fontSize: 10,
+                padding: "3px 10px",
+                borderRadius: 20,
+                marginTop: 6,
+                marginBottom: 8,
+                background: "#dcfce7",
+                color: "#166534",
+              }}
+            >
+              {selectedPart.status}
+            </span>
 
-          {/* Description */}
-          <p className="text-[13px] text-[#A3A3A3] leading-relaxed">
-            {part.description}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
+            {/* Description */}
+            <p style={{ fontSize: 13, color: "#444", lineHeight: 1.6, margin: "8px 0 14px" }}>
+              {selectedPart.description}
+            </p>
 
-/* ═══════════════════════════════════════════════════════
-   EXPORT — PARTS EXPLODER SECTION
-═══════════════════════════════════════════════════════ */
-export default function PartsExploder() {
-  const [activePart, setActivePart] = useState(-1);
-
-  const handleActivate = useCallback(
-    (id: number) => setActivePart(id),
-    []
-  );
-
-  return (
-    <section
-      id="parts"
-      className="relative bg-[#0D0D0D]"
-      aria-label="Interactive drone parts explorer"
-    >
-      {/* Section header */}
-      <div className="max-w-6xl mx-auto px-6 pt-24 pb-12">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="h-px w-8 bg-[#F97316]" />
-          <span className="text-[#F97316] text-xs font-semibold uppercase tracking-[0.2em]">
-            Precision Engineering
-          </span>
-        </div>
-        <h2 className="text-5xl font-bold text-white">
-          Built with purpose,
-          <br />
-          <span className="text-gradient-orange">engineered for scale.</span>
-        </h2>
-        <p className="text-[#A3A3A3] mt-4 max-w-xl leading-relaxed">
-          Every component of the DHMR-3200 is designed to maximise uptime,
-          minimise waste, and push the boundaries of autonomous precision
-          agriculture.
-        </p>
-      </div>
-
-      {/* Sticky layout */}
-      <div className="max-w-6xl mx-auto px-6 flex gap-8 items-start pb-32">
-        {/* ── Left: Sticky 3D Canvas ─────────────────── */}
-        <div className="sticky top-14 w-[45%] flex-shrink-0 h-[85vh]">
-          <div className="relative w-full h-full rounded-2xl overflow-hidden border border-[#2A2A2A] bg-[#111]">
-            {/* Active part label overlay */}
-            {activePart >= 0 && (
-              <div className="absolute top-4 left-4 z-10 pointer-events-none">
-                <div className="glass-accent px-3 py-1.5 rounded-full">
-                  <span className="text-[#F97316] text-[11px] font-bold uppercase tracking-wider">
-                    {PARTS[activePart].name}
+            {/* Specs grid */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                gap: 8,
+              }}
+            >
+              {Object.entries(selectedPart.specs).map(([label, value]) => (
+                <div
+                  key={label}
+                  style={{
+                    background: "white",
+                    borderRadius: 8,
+                    padding: "8px 10px",
+                    border: "1px solid #eee",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10,
+                      color: "#888",
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5,
+                      display: "block",
+                    }}
+                  >
+                    {label}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: "#1a1a1a",
+                      marginTop: 2,
+                      display: "block",
+                    }}
+                  >
+                    {value}
                   </span>
                 </div>
-              </div>
-            )}
+              ))}
+            </div>
 
-            {/* 3D Canvas */}
-            <Canvas
-              camera={{ position: [0, 1, 6], fov: 52 }}
-              gl={{ antialias: true }}
-              dpr={[1, 1.5]}
-              style={{ width: "100%", height: "100%" }}
+            {/* Buttons */}
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                marginTop: 12,
+                flexWrap: "wrap",
+                flexDirection: isMobile ? "column" : "row",
+              }}
             >
-              <color attach="background" args={["#111111"]} />
-              <ambientLight intensity={0.6} />
-              <directionalLight position={[5, 8, 3]} intensity={2} color="#ffffff" />
-              <directionalLight position={[-3, 1, -2]} intensity={0.5} color="#F97316" />
-
-              <Suspense fallback={null}>
-                <PartsModel activePart={activePart} />
-                <Environment preset="night" />
-              </Suspense>
-
-              <OrbitControls
-                enableZoom={false}
-                enablePan={false}
-                autoRotate={activePart < 0}
-                autoRotateSpeed={0.5}
-                minPolarAngle={Math.PI / 4}
-                maxPolarAngle={Math.PI * 0.7}
-              />
-            </Canvas>
-
-            {/* Hint text */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none">
-              <span className="text-[10px] text-[#A3A3A3] uppercase tracking-widest">
-                Drag to orbit
-              </span>
+              <button
+                style={{
+                  border: "1px solid #ddd",
+                  background: "white",
+                  borderRadius: 8,
+                  padding: "8px 14px",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  color: "#1a1a1a",
+                }}
+              >
+                📄 View Docs
+              </button>
+              <button
+                style={{
+                  background: "#1a1a1a",
+                  color: "white",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "8px 14px",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                Order Part →
+              </button>
             </div>
           </div>
-        </div>
-
-        {/* ── Right: Scrolling Part Cards ────────────── */}
-        <div className="flex-1 pt-8">
-          <p className="text-[#A3A3A3] text-sm mb-8 uppercase tracking-wider font-medium">
-            Scroll through components
-          </p>
-
-          {PARTS.map((part) => (
-            <PartCard
-              key={part.id}
-              part={part}
-              active={activePart === part.id}
-              onActivate={() => handleActivate(part.id)}
-            />
-          ))}
-        </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

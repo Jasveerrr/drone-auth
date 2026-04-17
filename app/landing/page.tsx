@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
+import SuccessStories from "@/components/SuccessStories";
 
 /* ─── Full-bleed Video Hero ───────────────────────────────────────────────── */
 const VIDEOS = ["/VIDEO1.mp4", "/VIDEO2.mp4"];
@@ -809,6 +810,7 @@ export default function LandingPage() {
       <HeroSection />
       <FeaturesSection />
       <StatsSection />
+      <SuccessStories />
       <TestimonialSection />
       <FAQSection />
       <CTASection />
